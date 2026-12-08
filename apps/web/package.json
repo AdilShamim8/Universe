@@ -21,7 +21,7 @@
     "astro": "7.4.13"
   },
   "devDependencies": {
-    "@astrojs/sitemap": "^3.7.6",
+    "@astrojs/sitemap": "^3.7.7",
     "pagefind": "^1.6.0"
   }
 }
