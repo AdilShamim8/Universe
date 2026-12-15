@@ -1,9 +1,12 @@
 ---
 import Base from "../layouts/Base.astro";
+import { loadMedia } from "../lib/curated";
 import EraIcon from "../components/EraIcon.astro";
 import { loadTimeline, loadAcademy, loadResearch, loadLibrary } from "../lib/curated";
 
 const { data: timeline } = loadTimeline();
+const pillars = loadMedia().data.embeddable.find((m) => m.id === "media.pillars-of-creation-nir");
+if (!pillars) throw new Error("media.pillars-of-creation-nir missing from media registry — hero cannot render uncredited");
 const { data: academy } = loadAcademy();
 const { data: research } = loadResearch();
 const { data: library } = loadLibrary();
@@ -34,9 +37,10 @@ const featuredLibrary = library.slice(0, 6);
       <span><strong>{library.length}</strong> verified resources</span>
       <span><strong>{research.length}</strong> research fields</span>
     </p>
-    <a class="hero-credit" href="https://images.nasa.gov/details/GSFC_20171208_Archive_e000842" rel="noopener">
-      Image: NASA, ESA, and the Hubble Heritage Team (STScI/AURA) — Pillars of Creation, near-infrared
+    <a class="hero-credit" href={pillars.source_url} rel="noopener">
+      Image: {pillars.creator_credits[0]} — {pillars.title}
     </a>
+    <p class="hero-media-note">Rights: {pillars.rights.license} · retrieved {pillars.retrieved_at} · <a href="/library/glossary/">full credit &amp; media policy</a></p>
   </section>
 
   <div class="container-pad">

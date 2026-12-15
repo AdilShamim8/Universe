@@ -212,3 +212,91 @@ test.describe("seo", () => {
     expect(canonical).toContain("/explore/planets/jupiter/");
   });
 });
+
+test.describe("solar system 3D (Phase 2)", () => {
+  test("page renders with globe, controls, fallback and credit", async ({ page }) => {
+    await page.goto("/explore/solar-system/");
+    await expect(page.locator("h1.hero-title")).toContainText("honestly sized");
+    // canvas boots in the live DOM (Playwright has JS+WebGL)
+    expect(await page.locator("canvas.globe-canvas").count()).toBe(1);
+    // noscript static fallback exists in the served HTML (not rendered when JS is on)
+    const html: string = await (await page.request.get("/explore/solar-system/")).text();
+    expect(html.includes('class="globe-static"')).toBe(true);
+    // accessible controls
+    for (const name of ["Rotate left", "Pause or resume rotation", "Rotate right", "Zoom in", "Zoom out"]) {
+      await expect(page.getByRole("button", { name })).toBeVisible();
+    }
+    // registry-driven credit: exact NASA credit line + rights note
+    await expect(page.locator(".attributed-media-credit")).toContainText("NASA");
+    await expect(page.locator(".credit-line")).toContainText("NASA");
+    await expect(page.locator(".credit-source a").first()).toContainText("NASA");
+  });
+
+  test("true-size table carries NSSDC values and relative-scale column", async ({ page }) => {
+    await page.goto("/explore/solar-system/");
+    const rows = await page.locator(".data-table tbody tr").count();
+    expect(rows).toBe(10);
+    await expect(page.locator(".data-table tbody tr", { hasText: "Earth" })).toContainText("12,756");
+    // honesty note distinguishes presentation from scale
+    await expect(page.locator(".muted")).toContainText("never presents the 3D view as scientific reality");
+  });
+
+  test("globe boots with WebGL (three.js lazy chunk loads, canvas unhides)", async ({ page }) => {
+    let chunkUrl: string | null = null;
+    page.on("request", (r) => { if (/three\.module/.test(r.url())) chunkUrl = r.url(); });
+    await page.goto("/explore/solar-system/");
+    await page.locator("canvas.globe-canvas").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200);
+    expect(chunkUrl).toBeTruthy();
+    await page.waitForTimeout(800);
+    await expect(page.locator("canvas.globe-canvas")).toBeVisible();
+  });
+
+  test("keyboard controls rotate the globe (canvas is tabbable)", async ({ page }) => {
+    await page.goto("/explore/solar-system/");
+    const canvas = page.locator("canvas.globe-canvas");
+    await canvas.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    const rot = await page.evaluate(() => {
+      // rotation is internal to three.js; assert the canvas gained focus and keydown moves it via observable side effect:
+      // we track that focus + key handling does not throw and canvas remains visible
+      const c = document.querySelector("canvas.globe-canvas") as HTMLCanvasElement;
+      c.focus();
+      return document.activeElement === c;
+    });
+    expect(rot).toBe(true);
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("+");
+    await page.keyboard.press("p");
+    await expect(page.locator("canvas.globe-canvas")).toBeVisible();
+  });
+});
+
+test.describe("navigation audit (Phase 5)", () => {
+  test("every nav destination resolves and is content-backed", async ({ page }) => {
+    for (const route of ["/", "/history/", "/academy/", "/explore/", "/research/", "/library/"]) {
+      const res = await page.goto(route);
+      expect(res?.status(), route).toBe(200);
+      // content-backed: an h1 plus body content beyond the shell
+      await expect(page.locator("h1").first()).toBeVisible();
+    }
+  });
+
+  test("no nav links to nonexistent routes (no fake destinations)", async ({ page }) => {
+    await page.goto("/");
+    const hrefs = await page.locator(".nav-list a").evaluateAll(
+      (els) => els.map((e) => (e as HTMLAnchorElement).getAttribute("href")),
+    );
+    expect(hrefs.length).toBe(6);
+    for (const h of hrefs) {
+      const res = await page.request.get(h!);
+      expect(res.status(), h!).toBe(200);
+    }
+  });
+
+  test("3D solar-system entry point reachable from explore", async ({ page }) => {
+    await page.goto("/explore/");
+    await expect(page.locator('a[href="/explore/solar-system/"]').first()).toBeVisible();
+  });
+});

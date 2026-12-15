@@ -1,0 +1,115 @@
+---
+/**
+ * AttributedMedia — the single sanctioned way to render a media asset.
+ *
+ * Requires a MediaRecord from the media registry (content/curated/media.json,
+ * validated by packages/contracts/schema/media.schema.json). Renders the
+ * credit line verbatim and links the provider's canonical page. A record
+ * with unknown/ambiguous rights never reaches this component — loadMedia()
+ * routes it to link-only presentation upstream.
+ */
+import type { MediaRecord } from "../lib/curated";
+
+interface Props {
+  record: MediaRecord;
+  /** Layout hint: block (default) or inline-figure. */
+  layout?: "block" | "figure";
+  /** Optional caption above the credit line (factual, from the provider's own description). */
+  caption?: string;
+  /** Native rendering size hint. */
+  width?: number;
+}
+
+const { record, layout = "block", caption, width } = Astro.props;
+
+// Belt-and-braces: the component itself refuses to render non-redistributable assets.
+if (record.rights.mode !== "permitted-redistribution" || !record.publication_eligibility.eligible) {
+  throw new Error(
+    `AttributedMedia: record ${record.id} is not cleared for embedding (rights.mode=${record.rights.mode}, eligible=${record.publication_eligibility.eligible}). Present the source link instead.`,
+  );
+}
+if (!record.local_path) {
+  throw new Error(`AttributedMedia: record ${record.id} has no local_path to render.`);
+}
+
+const credit = record.creator_credits.join("; ");
+const src = record.local_path.replace(/^public\//, "");
+const rendition = record.renditions?.find((r) => r.label === "hero" || r.label === "globe");
+const lqip = record.renditions?.find((r) => r.label === "lqip");
+---
+
+<figure class={`attributed-media attributed-media-${layout}`}>
+  {record.asset_type === "texture" ? (
+    <div class="attributed-media-tex" data-media-id={record.id} role="img" aria-label={record.alt_text}>
+      <img src={src} alt={record.alt_text} width={width ?? rendition?.width} loading="lazy" decoding="async" />
+    </div>
+  ) : (
+    <img
+      src={src}
+      alt={record.alt_text}
+      width={width ?? rendition?.width}
+      loading={lqip ? "eager" : "lazy"}
+      decoding="async"
+      class="attributed-media-img"
+    />
+  )}
+  {caption && <figcaption class="attributed-media-caption">{caption}</figcaption>}
+  <figcaption class="attributed-media-credit">
+    <span class="credit-line">{credit}</span>
+    <span class="credit-source">
+      <a href={record.source_url} rel="noopener">{record.provider}{record.source_version ? ` · ${record.source_version}` : ""}</a>
+      · retrieved {record.retrieved_at}
+      {record.rights.license && <span class="credit-rights"> · {record.rights.license}</span>}
+    </span>
+  </figcaption>
+</figure>
+
+<style>
+  .attributed-media {
+    margin-block: var(--space-6);
+    display: grid;
+    gap: var(--space-2);
+  }
+  .attributed-media-img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+    border: var(--border-1) solid var(--border-0);
+    background: var(--bg-1);
+  }
+  .attributed-media-tex img {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    border-radius: var(--radius-md);
+    border: var(--border-1) solid var(--border-0);
+  }
+  .attributed-media-caption {
+    font-size: var(--text-sm);
+    color: var(--fg-1);
+    max-width: 70ch;
+  }
+  .attributed-media-credit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--fg-2);
+    letter-spacing: 0.02em;
+  }
+  .credit-line {
+    color: var(--fg-1);
+  }
+  .credit-source a {
+    color: var(--fg-2);
+    text-decoration-color: var(--border-1c);
+  }
+  .credit-source a:hover {
+    color: var(--fg-0);
+  }
+  .credit-rights {
+    color: var(--fg-2);
+  }
+</style>

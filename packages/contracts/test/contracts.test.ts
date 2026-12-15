@@ -164,3 +164,48 @@ describe("contracts: invalid representative records (fail-closed)", () => {
     })).toBe(false);
   });
 });
+
+describe("contracts: media records (Phase 1 media infrastructure)", () => {
+  const validMedia = {
+    schema_version: 1,
+    id: "media.pillars-hubble-nir",
+    title: "Pillars of Creation (near-infrared)",
+    provider: "NASA GSFC",
+    creator_credits: ["NASA, ESA, and the Hubble Heritage Team (STScI/AURA)"],
+    source_url: "https://images.nasa.gov/details/GSFC_20171208_Archive_e000842",
+    source_version: "GSFC_20171208_Archive_e000842",
+    retrieved_at: "2026-11-19",
+    rights: {
+      mode: "permitted-redistribution",
+      basis: "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    },
+    asset_type: "processed-observation",
+    scientific_classification: { category: "universe" },
+    local_path: "public/img/pillars-hubble-1600.jpg",
+    alt_text: "Towering columns of interstellar gas and dust in near-infrared light, with stars behind the nebula revealed.",
+    publication_eligibility: { eligible: true, review_status: "not-required" },
+  };
+
+  it("accepts a complete media record", () => {
+    expect(v.validate("media", validMedia)).toEqual([]);
+  });
+
+  it("rejects a media record missing required provenance (fail-closed)", () => {
+    const { retrieved_at, ...noDate } = validMedia;
+    expect(v.validate("media", noDate).length).toBeGreaterThan(0);
+    const { creator_credits, ...noCredit } = validMedia;
+    expect(v.validate("media", noCredit).length).toBeGreaterThan(0);
+    const { alt_text, ...noAlt } = validMedia;
+    expect(v.validate("media", noAlt).length).toBeGreaterThan(0);
+  });
+
+  it("rejects dishonest asset_type labels (artist impression as observation)", () => {
+    expect(() => JSON.parse(JSON.stringify(validMedia))).not.toThrow();
+    expect(v.validate("media", { ...validMedia, asset_type: "photograph" }).length).toBeGreaterThan(0);
+    expect(v.validate("media", { ...validMedia, asset_type: "observational-image" })).toEqual([]);
+  });
+
+  it("rejects too-short alt text (a11y floor)", () => {
+    expect(v.validate("media", { ...validMedia, alt_text: "pillars" }).length).toBeGreaterThan(0);
+  });
+});

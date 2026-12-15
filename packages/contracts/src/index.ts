@@ -70,6 +70,7 @@ export const RECORD_TYPES = [
   "career",
   "review-decision",
   "release-manifest",
+  "media",
 ] as const;
 
 export type RecordType = (typeof RECORD_TYPES)[number];

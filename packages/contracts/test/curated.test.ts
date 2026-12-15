@@ -31,6 +31,7 @@ describe("curated: provenance envelopes", () => {
       "academy.json",
       "explore.json",
       "library.json",
+      "media.json",
       "research.json",
       "timeline.json",
     ]);
@@ -259,4 +260,53 @@ describe("curated: cross-dataset integrity", () => {
 
   // NOTE: no dist-smoke here on purpose — CI runs tests before build, and the
   // e2e suite already fails when the build output is missing.
+});
+
+describe("curated: media registry (Phase 1 fail-closed)", () => {
+  const env = load("media.json");
+  const media = env.data;
+
+  it("carries a provenance envelope", () => {
+    expect(env.provenance.kind).toBe("media-registry");
+    expect(env.provenance.verification.verifiedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("every record satisfies the media contract invariants", () => {
+    for (const m of media) {
+      expect(m.id).toMatch(/^media\.[a-z0-9-]+$/);
+      expect(m.creator_credits.length).toBeGreaterThanOrEqual(1);
+      expect(isHttpUrl(m.source_url), m.id).toBe(true);
+      expect(isHttpUrl(m.rights.basis), `${m.id} rights.basis`).toBe(true);
+      expect(m.retrieved_at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(m.alt_text.length).toBeGreaterThanOrEqual(12);
+      expect([
+        "observational-image", "processed-observation", "simulation", "schematic",
+        "artist-impression", "educational-video", "3d-model", "texture",
+      ]).toContain(m.asset_type);
+      expect(m.publication_eligibility.eligible).toBe(true);
+    }
+  });
+
+  it("fail-closed: eligible embedding requires permitted-redistribution + local_path", () => {
+    for (const m of media) {
+      if (m.publication_eligibility.eligible) {
+        expect(m.rights.mode, m.id).toBe("permitted-redistribution");
+        expect(typeof m.local_path).toBe("string");
+      }
+    }
+  });
+
+  it("embedded local assets exist on disk", () => {
+    const { existsSync } = require("node:fs");
+    for (const m of media) {
+      if (m.local_path) {
+        const p = join(REPO_ROOT, "apps", "web", m.local_path);
+        expect(existsSync(p), `${m.id} -> ${p}`).toBe(true);
+      }
+      for (const r of m.renditions ?? []) {
+        const rp = join(REPO_ROOT, "apps", "web", r.path);
+        expect(existsSync(rp), `${m.id} rendition ${r.path}`).toBe(true);
+      }
+    }
+  });
 });

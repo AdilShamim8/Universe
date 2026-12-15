@@ -15,6 +15,7 @@ This project uses open-source software and public services. Original code is Apa
 | Playwright | 1.65.1 | Apache-2.0 | Browser e2e tests |
 | oxlint | 1.94.0 | MIT | Linter |
 | tsx | 4.23.15 | MIT | TypeScript execution |
+| three.js | 0.182.0 | MIT | 3D Earth globe rendering (bundled from npm; MIT notice retained per license) |
 | prettier | 3.10.1 | MIT | Formatter |
 | Node.js | 24.x | MIT | Runtime |
 

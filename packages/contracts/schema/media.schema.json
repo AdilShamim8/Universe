@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universe-platform.dev/contracts/media.schema.json",
+  "title": "Media record",
+  "description": "A scientific media asset (image, video, 3D model or texture) with full provenance, rights and accessibility metadata. Fail-closed: unknown rights force link-only presentation and exclude the asset from embedded display.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "provider",
+    "creator_credits",
+    "source_url",
+    "retrieved_at",
+    "rights",
+    "asset_type",
+    "scientific_classification",
+    "alt_text",
+    "publication_eligibility"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/schema_version" },
+    "id": { "$ref": "common.schema.json#/$defs/record_id", "description": "Stable opaque record id, e.g. media.pillars-hubble-nir." },
+    "title": { "$ref": "common.schema.json#/$defs/non_empty_string" },
+    "description": { "type": "string", "maxLength": 2000, "description": "What the asset shows, in factual terms copied or derived from the provider's own caption." },
+    "provider": { "type": "string", "maxLength": 200, "description": "Publishing organization, e.g. NASA GSFC, ESA, NASA SVS." },
+    "creator_credits": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "maxLength": 200 },
+      "description": "Exact credit line(s) required by the provider, e.g. 'NASA, ESA, and the Hubble Heritage Team (STScI/AURA)'. Rendered verbatim."
+    },
+    "source_url": { "$ref": "common.schema.json#/$defs/url", "description": "Provider's canonical page for the asset (details/landing page, not a CDN link)." },
+    "source_version": { "type": "string", "maxLength": 100, "description": "Provider asset identifier or version, e.g. GSFC_20171208_Archive_e000842 or SVS 5633." },
+    "retrieved_at": { "$ref": "common.schema.json#/$defs/date", "description": "Date the asset and its rights basis were verified against the live source." },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "basis"],
+      "properties": {
+        "mode": { "$ref": "common.schema.json#/$defs/rights_mode" },
+        "basis": { "$ref": "common.schema.json#/$defs/url", "description": "URL of the rights statement relied on (usage-guidelines page, license deed, or provider policy)." },
+        "license": { "type": "string", "maxLength": 200 },
+        "note": { "type": "string", "maxLength": 1000 }
+      },
+      "description": "Rights decision for this asset. permitted-redistribution requires a recorded basis; unknown rights must be link-only (fail closed)."
+    },
+    "asset_type": {
+      "type": "string",
+      "enum": [
+        "observational-image",
+        "processed-observation",
+        "simulation",
+        "schematic",
+        "artist-impression",
+        "educational-video",
+        "3d-model",
+        "texture"
+      ],
+      "description": "What the asset fundamentally is — an honest label; an artist impression may never be labeled observational."
+    },
+    "scientific_classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category"],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["universe", "galaxy", "star", "planet", "moon", "asteroid", "comet", "spacecraft", "earth-science", "concept", "instrument", "sky-survey", "other"]
+        },
+        "concept_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Concept or lesson IDs this asset supports."
+        }
+      }
+    },
+    "local_path": { "type": "string", "maxLength": 400, "description": "Repository-relative path when the asset is redistributed under permitted-redistribution rights, e.g. public/img/pillars-hubble-1600.jpg." },
+    "renditions": {
+      "type": "array",
+      "description": "Derived sizes; each must carry its own width for art-direction.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "width"],
+        "properties": {
+          "path": { "type": "string", "maxLength": 400 },
+          "width": { "type": "integer", "minimum": 1 },
+          "label": { "type": "string", "maxLength": 40 }
+        }
+      }
+    },
+    "alt_text": { "type": "string", "minLength": 12, "maxLength": 600, "description": "Accessibility description of what the asset shows for screen readers and the visually impaired." },
+    "associated_concept": { "type": "string", "maxLength": 200 },
+    "publication_eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eligible"],
+      "properties": {
+        "eligible": { "type": "boolean", "description": "Whether the asset may appear in public output. Must be false when rights.mode is not permitted-redistribution (link-only presents the source URL instead)." },
+        "review_status": {
+          "type": "string",
+          "enum": ["not-required", "pending", "approved", "blocked"],
+          "description": "not-required for curated-link media under docs/content-workflow.md; pending/approved track the human scientific-review path; blocked is terminal."
+        },
+        "reviewer_note": { "type": "string", "maxLength": 500, "description": "Context for the review state. Never fabricated by agents." }
+      }
+    }
+  },
+  "$defs": {}
+}

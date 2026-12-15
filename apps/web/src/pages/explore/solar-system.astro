@@ -1,0 +1,96 @@
+---
+import Base from "../../layouts/Base.astro";
+import EarthGlobe from "../../components/EarthGlobe.astro";
+import { loadExplore } from "../../lib/curated";
+
+/**
+ * Solar System 3D experience (Phase 2). The globe is the interactive
+ * element; the table below is the non-visual, always-available content —
+ * true NSSDC values, not visual-exaggerated scale.
+ */
+const { data: explore, provenance } = loadExplore();
+const planets = explore.planets;
+
+const sun = planets.find((p) => p.name === "Sun");
+const jupiter = planets.find((p) => p.name === "Jupiter");
+// True-size proportions computed from the same NSSDC diameters the table shows.
+const relDiameter = (d: number | null) => (sun && d ? (d / sun.diameterKm!) * 100 : null);
+---
+<Base
+  title="Solar System"
+  description={`Interactive 3D Earth globe on a NASA surface texture, plus the true-size data the visual deliberately does not exaggerate. Planet facts from the NASA NSSDC fact sheet.`}
+  current="/explore/"
+  canonical="/explore/solar-system/"
+>
+  <section class="hero">
+    <p class="hero-eyebrow">3D · keyboard accessible · honest scale</p>
+    <h1 class="hero-title">The Solar System, honestly sized</h1>
+    <p class="hero-lede">
+      An interactive Earth globe you can rotate, zoom and drive from the keyboard — with the
+      real numbers next to it. The 3D view is presentation, never a scale model: true sizes
+      and distances live in the table, and the two are never conflated.
+    </p>
+  </section>
+
+  <div class="container-pad">
+    <section class="section-head">
+      <span class="section-kicker">3D prototype · NASA 3D Resources texture</span>
+      <h2>Earth, in your hands</h2>
+      <p>
+        Drag to spin, scroll or use ＋/− to zoom, arrow keys to rotate, P to pause. Reduced-motion
+        preference pauses the spin automatically; no WebGL (or no JavaScript) shows the static
+        texture instead. The surface map is NASA's own Earth texture — credit below the globe.
+      </p>
+    </section>
+
+    <EarthGlobe />
+
+    <section class="section-head" id="true-scale">
+      <span class="section-kicker">True sizes · NSSDC</span>
+      <h2>The scale a 3D view cannot show</h2>
+      <p>
+        A presentation globe exaggerates nothing but also shows nothing true about scale: at the
+        table's proportions, if Earth were this globe's size, the Sun would be a ball roughly
+        eleven times wider and the distance between them would fill a highway lane for miles.
+        These are the measured numbers.
+      </p>
+    </section>
+
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <caption>Source: NASA NSSDC Planetary Fact Sheet (nssdc.gsfc.nasa.gov/planetary/factsheet/) — verified {provenance.verification.verifiedOn}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Body</th>
+            <th scope="col">Diameter (km)</th>
+            <th scope="col">Relative to Sun</th>
+            <th scope="col">Mass (10²⁴ kg)</th>
+            <th scope="col">Gravity (m/s²)</th>
+            <th scope="col">Day (h)</th>
+            <th scope="col">Year (days)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {planets.map((p) => (
+            <tr>
+              <td><a href={`/explore/planets/${p.name.toLowerCase().replace(/\s+/g, "-")}/`}>{p.name}</a></td>
+              <td>{p.diameterKm?.toLocaleString("en-US") ?? "—"}</td>
+              <td>{relDiameter(p.diameterKm) !== null ? `${(100 / relDiameter(p.diameterKm)!).toFixed(1)}× smaller` : "—"}</td>
+              <td>{p.massE24kg ?? "—"}</td>
+              <td>{p.gravityMs2 ?? "—"}</td>
+              <td>{p.rotationPeriodHours ?? "—"}</td>
+              <td>{p.orbitalPeriodDays?.toLocaleString("en-US") ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted">
+      Display-mode note: the globe above is a presentation view — rotation speed and lighting are
+      visual choices, not physical ones. Schematic solar-system diagrams elsewhere on this site are
+      labeled as schematics; this page carries the true values and never presents the 3D view as
+      scientific reality.
+    </p>
+  </div>
+</Base>
