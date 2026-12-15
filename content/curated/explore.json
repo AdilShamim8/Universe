@@ -3,7 +3,7 @@
   "kind": "imported-fact-data",
   "description": "Planetary facts parsed live from the NASA NSSDC Planetary Fact Sheet; missions and scale objects with source URLs.",
   "verification": {
-   "method": "Parsed programmatically from https://nssdc.gsfc.nasa.gov/planetary/factsheet/ on 2026-11-18; mission/scale URLs curl-verified 200; exoplanet mass/radius/period/distance/method queried live from the Exoplanet Archive TAP service (ps table) on 2026-11-19",
+   "method": "Parsed programmatically from https://nssdc.gsfc.nasa.gov/planetary/factsheet/ on 2026-11-18; mission/scale URLs curl-verified 200; exoplanet mass/radius/period/distance/method queried live from the Exoplanet Archive TAP service (ps table) on 2026-11-19; distances converted from sy_dist parsecs to light-years (1 pc = 3.26156 ly, 2026-11-19) — earlier revision stored raw parsec values under a light-years label",
    "verifiedOn": "2026-11-19",
    "passRate": "all numeric values machine-parsed from source"
   }
@@ -256,7 +256,7 @@
     "name": "51 Pegasi b",
     "discovered": 1995,
     "type": "hot Jupiter",
-    "distanceLy": 15.5,
+    "distanceLy": 50.4,
     "notes": "First exoplanet found orbiting a Sun-like star; Nobel-cited discovery.",
     "source": {
      "label": "NASA Exoplanet Archive (TAP query, 2026-11-19)",
@@ -264,13 +264,14 @@
     },
     "massEarth": 193.88,
     "discoveryMethod": "Radial Velocity",
-    "orbitalPeriodDays": 4.23
+    "orbitalPeriodDays": 4.23,
+    "distancePc": 15.46
    },
    {
     "name": "HD 209458 b",
     "discovered": 1999,
     "type": "hot Jupiter",
-    "distanceLy": 48.3,
+    "distanceLy": 157.5,
     "notes": "First transiting exoplanet; first detection of an exoplanet atmosphere.",
     "source": {
      "label": "NASA Exoplanet Archive (TAP query, 2026-11-19)",
@@ -279,13 +280,14 @@
     "massEarth": 232.02,
     "radiusEarth": 15.58,
     "discoveryMethod": "Radial Velocity",
-    "orbitalPeriodDays": 3.52
+    "orbitalPeriodDays": 3.52,
+    "distancePc": 48.3
    },
    {
     "name": "Kepler-186f",
     "discovered": 2014,
     "type": "super-Earth",
-    "distanceLy": 177.6,
+    "distanceLy": 579.2,
     "notes": "First Earth-size planet found in the habitable zone of another star.",
     "source": {
      "label": "NASA Exoplanet Archive (TAP query, 2026-11-19)",
@@ -293,7 +295,8 @@
     },
     "radiusEarth": 1.12,
     "discoveryMethod": "Transit",
-    "orbitalPeriodDays": 129.95
+    "orbitalPeriodDays": 129.95,
+    "distancePc": 177.59
    },
    {
     "name": "TRAPPIST-1 e",
@@ -314,7 +317,7 @@
     "name": "Proxima Centauri b",
     "discovered": 2016,
     "type": "super-Earth",
-    "distanceLy": 1.3,
+    "distanceLy": 4.2,
     "notes": "Closest known exoplanet to the Solar System.",
     "source": {
      "label": "NASA Exoplanet Archive (TAP query, 2026-11-19)",
@@ -322,13 +325,14 @@
     },
     "massEarth": 1.27,
     "discoveryMethod": "Radial Velocity",
-    "orbitalPeriodDays": 11.19
+    "orbitalPeriodDays": 11.19,
+    "distancePc": 1.3
    },
    {
     "name": "Kepler-452b",
     "discovered": 2015,
     "type": "super-Earth",
-    "distanceLy": 551.7,
+    "distanceLy": 1799.5,
     "notes": "'Earth's cousin' — a super-Earth in a habitable-zone orbit around a Sun-like star.",
     "source": {
      "label": "NASA Exoplanet Archive (TAP query, 2026-11-19)",
@@ -336,13 +340,14 @@
     },
     "radiusEarth": 1.5,
     "discoveryMethod": "Transit",
-    "orbitalPeriodDays": 384.84
+    "orbitalPeriodDays": 384.84,
+    "distancePc": 551.73
    },
    {
     "name": "WASP-12b",
     "discovered": 2008,
     "type": "hot Jupiter",
-    "distanceLy": 427.2,
+    "distanceLy": 1393.5,
     "notes": "A carbon-rich planet being consumed by its star.",
     "source": {
      "label": "NASA Exoplanet Archive (TAP query, 2026-11-19)",
@@ -351,13 +356,14 @@
     "massEarth": 454.5,
     "radiusEarth": 20.46,
     "discoveryMethod": "Transit",
-    "orbitalPeriodDays": 1.09
+    "orbitalPeriodDays": 1.09,
+    "distancePc": 427.25
    },
    {
     "name": "K2-18 b",
     "discovered": 2015,
     "type": "mini-Neptune",
-    "distanceLy": 38.0,
+    "distanceLy": 124.0,
     "notes": "Hycean candidate; JWST has detected methane and CO2 in its atmosphere.",
     "source": {
      "label": "NASA Exoplanet Archive (TAP query, 2026-11-19)",
@@ -366,7 +372,8 @@
     "massEarth": 8.92,
     "radiusEarth": 2.37,
     "discoveryMethod": "Transit",
-    "orbitalPeriodDays": 32.94
+    "orbitalPeriodDays": 32.94,
+    "distancePc": 38.03
    }
   ],
   "missions": [

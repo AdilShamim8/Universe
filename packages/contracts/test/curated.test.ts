@@ -186,6 +186,29 @@ describe("curated: research", () => {
 });
 
 describe("curated: explore", () => {
+  const PC_TO_LY = 3.261563777167433; // IAU: pc = 3.0857e16 m, ly = 9.4607e15 m
+
+  it("regression: exoplanet distances are light-years, not raw parsecs", () => {
+    // 2026-11-19 defect: sy_dist (parsecs) was stored under distanceLy verbatim,
+    // so 51 Peg b showed "15.5 light-years" instead of ~50.4. Raw pc values are
+    // now preserved alongside; any future import must keep the two consistent.
+    const { data: e } = load("explore.json");
+    for (const ex of e.exoplanets) {
+      expect(ex.distanceLy, `${ex.name} distanceLy`).toBeGreaterThan(0);
+      if (ex.distancePc !== undefined) {
+        // stored ly must equal pc * conversion within rounding tolerance
+        expect(Math.abs(ex.distanceLy - ex.distancePc * PC_TO_LY)).toBeLessThan(0.2);
+      }
+      // light-year sanity: nearest star is 4.2 ly, nothing curated is closer
+      expect(ex.distanceLy, `${ex.name} implausibly close`).toBeGreaterThanOrEqual(4);
+    }
+    // spot-check the corrected records against published values (1 d.p.)
+    const by = Object.fromEntries(e.exoplanets.map((x: any) => [x.name, x]));
+    expect(by["Proxima Centauri b"].distanceLy).toBeCloseTo(4.2, 1);
+    expect(by["51 Pegasi b"].distanceLy).toBeCloseTo(50.4, 1);
+    expect(by["K2-18 b"].distanceLy).toBeCloseTo(124.0, 1);
+  });
+
   const { data: e } = load("explore.json");
 
   it("planet facts match the NSSDC fact sheet for Earth and Jupiter", () => {
