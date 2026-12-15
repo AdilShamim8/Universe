@@ -307,3 +307,108 @@ describe("crossref adapter: candidate hashing", () => {
     expect(c.contentHash).not.toBe(a.contentHash);
   });
 });
+
+import {
+  parseHorizonsResponse,
+  buildHorizonsUrl,
+  runHorizonsAdapter,
+  type HorizonsConfig,
+} from "../src/horizons.js";
+import {
+  horizonsFixtureResponses,
+  horizonsFixtureBroken,
+  horizonsFixtureShortRow,
+} from "../src/fixtures.js";
+
+/**
+ * Horizons adapter tests: fixtures are synthetic non-science data in the
+ * REAL Horizons response format. Tests verify parse fidelity, provenance
+ * preservation (frame/units/timescale/body-model source), quarantine
+ * paths and dry-run (zero network).
+ */
+const cfg: HorizonsConfig = {
+  dryRun: true,
+  today: "2026-12-15",
+  center: "@sun",
+  startTime: "2026-01-01",
+  stopTime: "2026-01-05",
+  stepSize: "1d",
+  targets: [
+    { id: "999", label: "Fixture Planet" },
+    { id: "998", label: "Fixture Moon" },
+  ],
+  timeoutMs: 15_000,
+};
+
+describe("horizons adapter: url and parse", () => {
+  it("builds the exact query URL with all provenance-bearing parameters", () => {
+    const url = buildHorizonsUrl({ id: "499", label: "Mars" }, cfg);
+    expect(url).toContain("https://ssd.jpl.nasa.gov/api/horizons.api?");
+    expect(url).toContain("COMMAND=%27499%27");
+    expect(url).toContain("EPHEM_TYPE=VECTORS");
+    expect(url).toContain("CENTER=%40sun");
+    expect(url).toContain("STEP_SIZE=1d");
+    expect(url).toContain("CSV_FORMAT=YES");
+  });
+
+  it("parses the $$SOE/$$EOE table and preserves full provenance", () => {
+    const url = buildHorizonsUrl({ id: "999", label: "Fixture Planet" }, cfg);
+    const parsed = parseHorizonsResponse(horizonsFixtureResponses.get("999")!, { id: "999", label: "Fixture Planet" }, cfg, url);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const r = parsed.record;
+    // provenance chain preserved verbatim
+    expect(r.provenance.bodyModelSource).toBe("fxmodel999");
+    expect(r.provenance.refSystem).toBe("ICRF");
+    expect(r.provenance.timescale).toMatch(/TDB|UT/);
+    expect(r.provenance.outputUnits).toBe("AU-D");
+    expect(r.provenance.command).toBe("'999'");
+    expect(r.provenance.retrievedAt).toBe("2026-12-15");
+    expect(r.provenance.queryUrl).toBe(url);
+    // table rows parsed to points with verbatim calendar strings
+    expect(r.points.length).toBe(2);
+    expect(r.points[0].x).toBeCloseTo(1.0, 12);
+    expect(r.points[0].y).toBeCloseTo(2.0, 12);
+    expect(r.points[0].calendar).toContain("2026-Jan-01");
+  });
+
+  it("quarantines responses without the SOE/EOE table (fail-closed)", () => {
+    const parsed = parseHorizonsResponse(horizonsFixtureBroken, { id: "997", label: "Broken" }, cfg, "https://example.invalid");
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) return;
+    expect(parsed.quarantined.reason).toBe("missing-soe");
+  });
+
+  it("quarantines rows with too few fields instead of guessing", () => {
+    const parsed = parseHorizonsResponse(horizonsFixtureShortRow, { id: "996", label: "Short Row" }, cfg, "https://example.invalid");
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) return;
+    expect(parsed.quarantined.reason).toBe("row-parse");
+  });
+});
+
+describe("horizons adapter: dry-run execution (zero network)", () => {
+  it("processes fixture targets and produces provenance-complete records", async () => {
+    const transport = {
+      async request() {
+        throw new Error("dry-run must never touch the network");
+      },
+    };
+    const run = await runHorizonsAdapter(cfg, transport, horizonsFixtureResponses);
+    expect(run.failure).toBeNull();
+    expect(run.fetched).toBe(2);
+    expect(run.records.length).toBe(2);
+    for (const r of run.records) {
+      expect(r.provenance.bodyModelSource).toMatch(/^fxmodel\d+/);
+      expect(r.points.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("quarantines a dry-run target with no fixture response", async () => {
+    const transport = { async request() { throw new Error("network in dry-run"); } };
+    const run = await runHorizonsAdapter({ ...cfg, targets: [{ id: "997", label: "No Fixture" }] }, transport, horizonsFixtureResponses);
+    expect(run.records.length).toBe(0);
+    expect(run.quarantined.length).toBe(1);
+    expect(run.quarantined[0].reason).toBe("missing-provenance");
+  });
+});
