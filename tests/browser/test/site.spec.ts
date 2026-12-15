@@ -300,3 +300,31 @@ test.describe("navigation audit (Phase 5)", () => {
     await expect(page.locator('a[href="/explore/solar-system/"]').first()).toBeVisible();
   });
 });
+
+test.describe("lesson-renderer demo (Phase 3 infrastructure)", () => {
+  test("demo lesson renders every section with honest non-science labeling", async ({ page }) => {
+    await page.goto("/academy/lesson-demo/");
+    await expect(page.locator("h1.hero-title")).toContainText("how this platform cites sources");
+    // objectives
+    await expect(page.locator(".lesson-objectives li").first()).toContainText("credit line");
+    // sanitized body rendered (heading from the Markdown subset)
+    await expect(page.locator(".lesson-prose h4").first()).toContainText("Why the credit is rendered verbatim");
+    // exercises with disclosures
+    expect(await page.locator(".lesson-exercise").count()).toBe(2);
+    expect(await page.locator(".lesson-disclosure summary").count()).toBe(4); // 2 exercises × hint+solution
+    // references link out
+    await expect(page.locator(".lesson-refs li").first()).toContainText("NASA media usage guidelines");
+    // honest labeling — not scientific content
+    await expect(page.locator(".lesson-title + .chip, .lesson-meta").first()).toBeVisible();
+    const body = (await (await page.request.get("/academy/lesson-demo/")).text());
+    expect(body.includes("not reviewed scientific content")).toBe(true);
+  });
+
+  test("visual material renders the registry asset with credit", async ({ page }) => {
+    await page.goto("/academy/lesson-demo/");
+    const img = page.locator(".lesson-media-item img").first();
+    await expect(img).toHaveAttribute("alt", expect.stringContaining("Towering columns"));
+    await expect(img).toHaveAttribute("src", "/img/pillars-hubble-1600.jpg");
+    await expect(page.locator(".lesson-media-credit").first()).toContainText("NASA, ESA, and the Hubble Heritage Team");
+  });
+});
