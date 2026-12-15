@@ -7,8 +7,9 @@
  * The candidate store lives under .data/ (gitignored) — never in Git.
  */
 import { runCrossrefAdapter } from "./crossref.js";
+import { runHorizonsAdapter, type HorizonsConfig } from "./horizons.js";
 import type { HttpTransport } from "./fetcher.js";
-import { fixtureItems, fixtureSchemaDriftItem, fixtureMissingDoiItem } from "./fixtures.js";
+import { fixtureItems, fixtureSchemaDriftItem, fixtureMissingDoiItem, horizonsFixtureResponses } from "./fixtures.js";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,6 +91,48 @@ if (run.failure) {
 mkdirSync(dirname(storePath), { recursive: true });
 writeFileSync(storePath, JSON.stringify(run.candidates, null, 2), "utf8");
 console.log(`ingest: candidate store updated (${storePath}) — review candidates only, never claims.`);
+
+const horizonsAllowlist = allowlist.sources.find((s) => s.id === "horizons.ephemeris");
+if (!dryRun && !horizonsAllowlist) {
+  console.error("ingest: live Horizons mode is not configured in the allowlist (no horizons.ephemeris entry). Dry-run only.");
+  process.exit(1);
+}
+
+// --- Horizons ephemeris adapter (dry-run by default; live gated by allowlist) ---
+// Targets are engineering fixtures in dry-run (fixture.example namespace).
+// Live mode requires a horizons entry in the allowlist with refresh.enabled
+// and the maintainer's confirmation of JPL citation wording (see
+// docs/architecture/data-integrations.md) before any data ships publicly.
+const horizonsCfg: HorizonsConfig = {
+  dryRun,
+  today,
+  center: "@sun",
+  startTime: "2026-01-01",
+  stopTime: "2026-01-05",
+  stepSize: "1d",
+  targets: [
+    { id: "999", label: "Fixture Planet (non-science)" },
+    { id: "998", label: "Fixture Moon (non-science)" },
+  ],
+  timeoutMs: horizonsAllowlist?.request_budget?.timeout_ms ?? 15_000,
+};
+
+const hRun = await runHorizonsAdapter(horizonsCfg, transport, dryRun ? horizonsFixtureResponses : undefined);
+console.log(`ingest:horizons: fetched=${hRun.fetched} records=${hRun.records.length} quarantined=${hRun.quarantined.length} failure=${hRun.failure ? "yes" : "none"}`);
+for (const q of hRun.quarantined) {
+  console.log(`  horizons quarantined: ${q.reason} — ${q.detail.slice(0, 120)}`);
+}
+for (const r of hRun.records) {
+  // Provenance summary the maintainer can audit: frame, units, timescale, body model.
+  console.log(
+    `  horizons record: ${r.target.id} (${r.target.label}) — ${r.points.length} pts, frame=${r.provenance.refSystem}, units=${r.provenance.outputUnits}, timescale=${r.provenance.timescale}, model=${r.provenance.bodyModelSource ?? "unrecorded"}`,
+  );
+}
+if (hRun.failure) {
+  console.error(`ingest:horizons: fetch failure (${hRun.failure.kind}): ${hRun.failure.detail}`);
+  console.error("ingest:horizons: retaining previous records; nothing deleted.");
+  process.exit(2);
+}
 if (dryRun) {
   console.log("ingest: dry-run complete. No network requests were made; no source was scanned.");
 }

@@ -3,7 +3,7 @@
   "kind": "curated-research-directory",
   "description": "Research fields with papers (arXiv-verified with title cross-check), datasets, institutions, tools.",
   "verification": {
-   "method": "arXiv abstract pages scraped for citation_title/citation_author/citation_date; non-arXiv URLs curl-verified 200",
+   "method": "arXiv abstract pages scraped for citation_title/citation_author/citation_date; non-arXiv URLs curl-verified 200; re-verified 2026-12-15 with scripts/verify-curated-urls.mjs (79/83 reachable; 4 transient network errors — gwosc/yt/rebound/cdaweb — with lambda and gwosc confirmed alive on manual retry, cdaweb unreachable from this network on all attempts)",
    "verifiedOn": "2026-11-19",
    "papersVerified": 46,
    "passRate": "46/46 arXiv IDs verified with matching titles"

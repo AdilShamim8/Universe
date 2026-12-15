@@ -1,0 +1,112 @@
+---
+/**
+ * /academy/lesson-demo/ — LessonRenderer infrastructure demo.
+ *
+ * This page exercises every section of the lesson-rendering stack
+ * (objectives, prerequisites, visual material from the media registry,
+ * sanitized body, exercises with disclosures, references, uncertainty,
+ * next lessons) using ENGINEERING content about how this platform
+ * documents its sources. It is not scientific prose and makes no
+ * scientific claims; scientific lessons require the human review path
+ * (docs/editorial/review-process.md) and are excluded until approved.
+ */
+import Base from "../../layouts/Base.astro";
+import LessonRenderer from "../../components/LessonRenderer.astro";
+import { loadMedia, type MediaRecord } from "../../lib/curated";
+import { sanitizeLessonMarkdown } from "../../lib/markdown";
+
+const { data: media } = loadMedia();
+const mediaById = new Map<string, MediaRecord>(media.embeddable.map((m) => [m.id, m]));
+
+const demoLesson = {
+  id: "lesson.demo.how-this-platform-cites-sources",
+  title: "How this platform cites its sources",
+  module: "academy-demo",
+  level: "L0",
+  status: "draft — infrastructure demo, not reviewed scientific content",
+  concept_refs: [],
+  objectives: [
+    "Recognize the credit line under every image and what its parts mean",
+    "Follow a media asset back to its provider's own record",
+    "Check the rights basis link before reusing any asset yourself",
+  ],
+  prerequisites: [],
+  body: `Every image embedded in this platform carries three things: the provider's
+**exact credit line**, a link to the provider's own page for that asset, and the date
+the asset and its rights were verified. None of these are decoration.
+
+#### Why the credit is rendered verbatim
+
+The credit line is copied from the provider's record rather than paraphrased, because
+a reworded credit can drop a required attribution party. When the renderer lays out a
+figure, the string in the registry is what reaches the page.
+
+#### Where the underlying facts live
+
+Each embedded asset is a record in the media registry with fields for the rights mode,
+the rights basis URL, the retrieval date and an honest asset type. The renderer is
+allowed to embed an asset only when the rights mode is \`permitted-redistribution\`.
+Everything else is presented as a plain link.
+
+#### What this page is
+
+This page demonstrates the rendering machinery with engineering content — it is
+explicitly **not** reviewed scientific prose. A real lesson appears here only after
+the review process records a human review decision against the lesson's exact hash.`,
+  exercises: [
+    {
+      id: "find-the-credit",
+      prompt: "Open the home page and find the hero image's credit line. Which three parties does it name, and where does its link take you?",
+      hint: "It is rendered in small text at the edge of the hero section.",
+      solution: "The credit names NASA, ESA, and the Hubble Heritage Team (STScI/AURA); the link leads to the NASA image library's own record for that asset.",
+    },
+    {
+      id: "rights-mode",
+      prompt: "Look at the media registry JSON in the repository. What rights mode must a record have before the renderer is allowed to embed it, and what happens otherwise?",
+      hint: "The loader splits records into two lists.",
+      solution: "permitted-redistribution — otherwise the loader routes the record to a link-only list and the renderer refuses to embed it (fail-closed).",
+    },
+  ],
+  reading_time_min: 3,
+  media_refs: ["media.pillars-of-creation-nir"],
+  references: [
+    { label: "NASA media usage guidelines (the rights basis used by this platform's images)", url: "https://www.nasa.gov/nasa-brand-center/images-and-media/" },
+    { label: "Editorial and review process for this repository", url: "https://github.com/AdilShamim8/Universe/blob/main/docs/editorial/review-process.md" },
+  ],
+  uncertainty: "Engineering note: the demo content above describes this platform's own provenance mechanics, which is verifiable directly in the repository.",
+  limitations: "This demo is not a scientific lesson. Scientific content requires qualified human review before publication and is fail-closed excluded until then.",
+  next_lessons: [],
+};
+
+const bodyHtml = sanitizeLessonMarkdown(demoLesson.body);
+---
+
+<Base
+  title="Lesson demo — how this platform cites sources"
+  description="A non-scientific infrastructure demo of the lesson renderer: credits, rights and provenance mechanics of this platform, with exercises."
+  current="/academy/"
+  canonical="/academy/lesson-demo/"
+>
+  <section class="hero">
+    <p class="hero-eyebrow">infrastructure demo · not reviewed scientific content</p>
+    <h1 class="hero-title">Lesson demo: how this platform cites sources</h1>
+    <p class="hero-lede">
+      This page exists to exercise the lesson-rendering stack end to end with engineering
+      content — credits, rights and provenance mechanics — while a real lesson pipeline
+      (human review, hash-bound approvals) is not yet populated. It makes no scientific claims.
+    </p>
+  </section>
+
+  <div class="container-pad">
+    <LessonRenderer
+      lesson={demoLesson}
+      bodyHtml={bodyHtml}
+      media={mediaById}
+    />
+    <p class="muted">
+      Scientific lessons will render through this same component once the review roster is
+      populated and a maintainer records review decisions. The draft content here is
+      engineering documentation of the platform's own citation mechanics.
+    </p>
+  </div>
+</Base>

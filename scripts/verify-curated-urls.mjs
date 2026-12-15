@@ -55,8 +55,10 @@ async function checkUrl(url) {
         if (method === "GET") return { ok: false, status: res.status };
       } catch (e) {
         const reason = String(e.cause?.code ?? e.message).slice(0, 60);
-        // connect timeouts/aborts are network flakiness, not dead links
-        const transient = /abort|timeout|connect|ECONN|socket|network/i.test(reason);
+        // connect timeouts/aborts are network flakiness, not dead links.
+        // ETIMEDOUT/ECONNRESET etc. carry E-prefixed codes — match them
+        // explicitly, plus timeout/abort/network word forms.
+        const transient = /ETIMEDOUT|ECONN|EAI|abort|timeout|connect|socket|network|terminated/i.test(reason);
         if (method === "GET") return { ok: transient, soft: transient, status: reason };
       }
     }
