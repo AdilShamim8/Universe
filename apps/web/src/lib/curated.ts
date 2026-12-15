@@ -192,6 +192,8 @@ export interface ExploreModel {
     discovered: number;
     type: string;
     distanceLy: number;
+    /** Raw NASA Exoplanet Archive sy_dist value, in parsecs. */
+    distancePc?: number;
     massEarth?: number | null;
     radiusEarth?: number | null;
     orbitalPeriodDays?: number | null;
