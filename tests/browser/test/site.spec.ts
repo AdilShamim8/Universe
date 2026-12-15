@@ -328,3 +328,19 @@ test.describe("lesson-renderer demo (Phase 3 infrastructure)", () => {
     await expect(page.locator(".lesson-media-credit").first()).toContainText("NASA, ESA, and the Hubble Heritage Team");
   });
 });
+
+test.describe("media registry link-only presentation", () => {
+  test("Library renders link-only SVS record with credits and rights basis", async ({ page }) => {
+    await page.goto("/library/#media-sources");
+    const card = page.locator("#media-sources ~ .card-grid .card", { hasText: "Old Growth Forest" }).first();
+    await expect(card.locator("h3 a")).toHaveAttribute("href", "https://svs.gsfc.nasa.gov/5095/");
+    // full credit chain preserved
+    await expect(card).toContainText("NASA's Scientific Visualization Studio");
+    await expect(card).toContainText("Kel Elkins (USRA)");
+    // link-only badge and rights-basis link
+    await expect(card.locator(".card-meta")).toContainText("link-only");
+    await expect(card.locator(".source-line a").last()).toHaveAttribute("href", "https://svs.gsfc.nasa.gov/FAQ/faq.html");
+    // link-only media is NEVER embedded: no local image/video src for this record
+    expect(await card.locator("img, video").count()).toBe(0);
+  });
+});

@@ -1,64 +1,123 @@
 {
-  "provenance": {
-    "kind": "media-registry",
-    "description": "Scientific media assets embedded in public output. Every record satisfies packages/contracts/schema/media.schema.json; each carries provider, exact credits, rights decision with recorded basis, retrieval date and accessibility text. Unknown rights fail closed to link-only and are never embedded.",
-    "verification": {
-      "method": "Per-asset: fetched from the provider's own API or repository, credit line copied from the provider's record, rights basis read from the provider's published usage guidance on the retrieval date. No asset is added from memory.",
-      "verifiedOn": "2026-11-19",
-      "passRate": "2/2 assets verified"
-    }
-  },
-  "data": [
+ "provenance": {
+  "kind": "media-registry",
+  "description": "Scientific media assets embedded in public output. Every record satisfies packages/contracts/schema/media.schema.json; each carries provider, exact credits, rights decision with recorded basis, retrieval date and accessibility text. Unknown rights fail closed to link-only and are never embedded.",
+  "verification": {
+   "method": "Per-asset: fetched from the provider's own API or repository, credit line copied from the provider's record, rights basis read from the provider's published usage guidance on the retrieval date. No asset is added from memory.",
+   "verifiedOn": "2026-11-19",
+   "passRate": "3/3 assets verified (2 permitted-redistribution embedded; 1 link-only SVS record)"
+  }
+ },
+ "data": [
+  {
+   "schema_version": 1,
+   "id": "media.pillars-of-creation-nir",
+   "title": "Hubble Goes High Def to Revisit the Iconic 'Pillars of Creation' (near-infrared)",
+   "description": "This NASA Hubble Space Telescope image, taken in near-infrared light, transforms the pillars into eerie, wispy silhouettes, which are seen against a background of myriad stars.",
+   "provider": "NASA GSFC",
+   "creator_credits": [
+    "NASA, ESA, and the Hubble Heritage Team (STScI/AURA)"
+   ],
+   "source_url": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000842",
+   "source_version": "GSFC_20171208_Archive_e000842",
+   "retrieved_at": "2026-11-19",
+   "rights": {
+    "mode": "permitted-redistribution",
+    "basis": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "license": "NASA media usage guidelines (not subject to U.S. copyright)",
+    "note": "Educational reuse with credit. No NASA insignia/logos or marked third-party content appear. Credit rendered verbatim on every use."
+   },
+   "asset_type": "processed-observation",
+   "scientific_classification": {
+    "category": "universe"
+   },
+   "local_path": "public/img/pillars-hubble-1600.jpg",
+   "renditions": [
     {
-      "schema_version": 1,
-      "id": "media.pillars-of-creation-nir",
-      "title": "Hubble Goes High Def to Revisit the Iconic 'Pillars of Creation' (near-infrared)",
-      "description": "This NASA Hubble Space Telescope image, taken in near-infrared light, transforms the pillars into eerie, wispy silhouettes, which are seen against a background of myriad stars.",
-      "provider": "NASA GSFC",
-      "creator_credits": ["NASA, ESA, and the Hubble Heritage Team (STScI/AURA)"],
-      "source_url": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000842",
-      "source_version": "GSFC_20171208_Archive_e000842",
-      "retrieved_at": "2026-11-19",
-      "rights": {
-        "mode": "permitted-redistribution",
-        "basis": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
-        "license": "NASA media usage guidelines (not subject to U.S. copyright)",
-        "note": "Educational reuse with credit. No NASA insignia/logos or marked third-party content appear. Credit rendered verbatim on every use."
-      },
-      "asset_type": "processed-observation",
-      "scientific_classification": { "category": "universe" },
-      "local_path": "public/img/pillars-hubble-1600.jpg",
-      "renditions": [
-        { "path": "public/img/pillars-lqip.jpg", "width": 24, "label": "lqip" },
-        { "path": "public/img/pillars-hubble-1600.jpg", "width": 1600, "label": "hero" }
-      ],
-      "alt_text": "Towering columns of interstellar gas and dust seen in near-infrared light as wispy silhouettes, with myriad stars revealed behind and within the nebula.",
-      "publication_eligibility": { "eligible": true, "review_status": "not-required" }
+     "path": "public/img/pillars-lqip.jpg",
+     "width": 24,
+     "label": "lqip"
     },
     {
-      "schema_version": 1,
-      "id": "media.earth-texture-nasa3d",
-      "title": "Earth (A) — NASA 3D Resources texture",
-      "description": "Equirectangular Earth surface texture from NASA's 3D Resources repository (Images and Textures/Earth (A)), used as the surface map for the interactive Earth globe. Resized from 1440x720 to 1024x512 for web delivery.",
-      "provider": "NASA Ames Research Center (NASA-3D-Resources)",
-      "creator_credits": ["NASA"],
-      "source_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images and Textures/Earth (A)",
-      "source_version": "NASA-3D-Resources master: Images and Textures/Earth (A)/Earth (A).jpg",
-      "retrieved_at": "2026-11-19",
-      "rights": {
-        "mode": "permitted-redistribution",
-        "basis": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/README.md",
-        "license": "Repository README: assets are 'free and without copyright'; NASA usage guidelines apply",
-        "note": "Derived rendition (resize) of a free-and-without-copyright NASA asset; original at source_url. Credit rendered with the globe."
-      },
-      "asset_type": "texture",
-      "scientific_classification": { "category": "earth-science" },
-      "local_path": "public/models/earth/earth-nasa-1024.jpg",
-      "renditions": [
-        { "path": "public/models/earth/earth-nasa-1024.jpg", "width": 1024, "label": "globe" }
-      ],
-      "alt_text": "Photographic Earth surface texture in equirectangular projection showing continents and oceans.",
-      "publication_eligibility": { "eligible": true, "review_status": "not-required" }
+     "path": "public/img/pillars-hubble-1600.jpg",
+     "width": 1600,
+     "label": "hero"
     }
-  ]
+   ],
+   "alt_text": "Towering columns of interstellar gas and dust seen in near-infrared light as wispy silhouettes, with myriad stars revealed behind and within the nebula.",
+   "publication_eligibility": {
+    "eligible": true,
+    "review_status": "not-required"
+   }
+  },
+  {
+   "schema_version": 1,
+   "id": "media.earth-texture-nasa3d",
+   "title": "Earth (A) — NASA 3D Resources texture",
+   "description": "Equirectangular Earth surface texture from NASA's 3D Resources repository (Images and Textures/Earth (A)), used as the surface map for the interactive Earth globe. Resized from 1440x720 to 1024x512 for web delivery.",
+   "provider": "NASA Ames Research Center (NASA-3D-Resources)",
+   "creator_credits": [
+    "NASA"
+   ],
+   "source_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images and Textures/Earth (A)",
+   "source_version": "NASA-3D-Resources master: Images and Textures/Earth (A)/Earth (A).jpg",
+   "retrieved_at": "2026-11-19",
+   "rights": {
+    "mode": "permitted-redistribution",
+    "basis": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/README.md",
+    "license": "Repository README: assets are 'free and without copyright'; NASA usage guidelines apply",
+    "note": "Derived rendition (resize) of a free-and-without-copyright NASA asset; original at source_url. Credit rendered with the globe."
+   },
+   "asset_type": "texture",
+   "scientific_classification": {
+    "category": "earth-science"
+   },
+   "local_path": "public/models/earth/earth-nasa-1024.jpg",
+   "renditions": [
+    {
+     "path": "public/models/earth/earth-nasa-1024.jpg",
+     "width": 1024,
+     "label": "globe"
+    }
+   ],
+   "alt_text": "Photographic Earth surface texture in equirectangular projection showing continents and oceans.",
+   "publication_eligibility": {
+    "eligible": true,
+    "review_status": "not-required"
+   }
+  },
+  {
+   "schema_version": 1,
+   "id": "media.svs-old-growth-forests",
+   "title": "USFS/GEDI Old Growth Forest Visualizations",
+   "description": "NASA SVS visualization showing USFS Forest Inventory and Analysis plot locations across the continental US with GEDI vegetation height data, supporting mature and old-growth forest mapping.",
+   "provider": "NASA Scientific Visualization Studio",
+   "creator_credits": [
+    "NASA's Scientific Visualization Studio",
+    "Kel Elkins (USRA), visualizer",
+    "Katie Jepson, Jefferson Beck (KBR Wyle Services, LLC), producers",
+    "Benjamin Poulter (NASA/GSFC), Jamis Bruening (University of Maryland), scientists",
+    "Sally Younger (NASA/JPL), Jenny Marder Fadoul, science writers"
+   ],
+   "source_url": "https://svs.gsfc.nasa.gov/5095/",
+   "source_version": "SVS 5095",
+   "retrieved_at": "2026-12-15",
+   "rights": {
+    "mode": "link-only",
+    "basis": "https://svs.gsfc.nasa.gov/FAQ/faq.html",
+    "license": "SVS states its content is public domain unless otherwise noted; per-asset credit required",
+    "note": "Link-only: video is streamed from svs.gsfc.nasa.gov, never redistributed or embedded from our own storage. Rights basis read from the SVS FAQ at retrieval time."
+   },
+   "asset_type": "simulation",
+   "scientific_classification": {
+    "category": "earth-science"
+   },
+   "alt_text": "Map visualization of forest inventory plot locations and vegetation height data across the continental United States.",
+   "publication_eligibility": {
+    "eligible": false,
+    "review_status": "not-required",
+    "reviewer_note": "Curated link record under docs/content-workflow.md; presented as an outbound link with credits, not embedded media."
+   }
+  }
+ ]
 }

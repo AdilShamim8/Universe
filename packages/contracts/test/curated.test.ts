@@ -283,7 +283,14 @@ describe("curated: media registry (Phase 1 fail-closed)", () => {
         "observational-image", "processed-observation", "simulation", "schematic",
         "artist-impression", "educational-video", "3d-model", "texture",
       ]).toContain(m.asset_type);
-      expect(m.publication_eligibility.eligible).toBe(true);
+      // eligible=true only for embedded (permitted-redistribution) records;
+      // link-only records must be eligible=false with a rights basis recorded
+      if (m.publication_eligibility.eligible) {
+        expect(m.rights.mode, m.id).toBe("permitted-redistribution");
+      } else {
+        expect(m.rights.mode, m.id).not.toBe("permitted-redistribution");
+        expect(typeof m.rights.basis, m.id).toBe("string");
+      }
     }
   });
 

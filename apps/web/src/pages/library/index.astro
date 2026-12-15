@@ -1,8 +1,10 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { loadLibrary } from "../../lib/curated";
+import { loadLibrary, loadMedia } from "../../lib/curated";
 
 const { data: library, provenance } = loadLibrary();
+const { data: mediaRegistry, provenance: mediaProv } = loadMedia();
+const linkOnlyMedia = mediaRegistry.linkOnly;
 const categories = [...new Set(library.map((r) => r.category))].sort();
 const difficulties = ["beginner", "intermediate", "advanced", "research"];
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -46,6 +48,33 @@ const fmt = (n: number) => n.toLocaleString("en-US");
         </section>
       );
     })}
+    <section class="section-head" id="media-sources">
+      <span class="section-kicker">{linkOnlyMedia.length} link-only media records</span>
+      <h2>Media sources</h2>
+      <p class="muted">
+        Scientific media referenced by this platform but streamed from its provider — never copied
+        here. Each entry preserves the provider's full credit chain and the rights basis at the
+        retrieval date.
+      </p>
+    </section>
+    <div class="card-grid">
+      {linkOnlyMedia.map((m) => (
+        <article class="card">
+          <h3><a href={m.source_url} rel="noopener">{m.title}</a></h3>
+          <p>{m.description}</p>
+          <div class="card-meta">
+            <span class="chip">{m.asset_type.replace(/-/g, " ")}</span>
+            <span>{m.provider}</span>
+            <span>link-only</span>
+          </div>
+          <div class="source-line">
+            Credits: {m.creator_credits.join("; ")} · retrieved {m.retrieved_at} ·
+            <a href={m.rights.basis} rel="noopener">rights basis</a>
+          </div>
+        </article>
+      ))}
+    </div>
+
     <div class="card-grid" id="lib-grid">
       {library.map((r) => (
         <article class="card" data-difficulty={r.difficulty}>
