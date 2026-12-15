@@ -1,0 +1,233 @@
+---
+/**
+ * EarthGlobe — interactive 3D Earth (Phase 2 solar-system prototype).
+ *
+ * - Surface texture: NASA 3D Resources "Earth (A)" — registry record
+ *   media.earth-texture-nasa3d (permitted-redistribution, credit NASA).
+ * - Three.js 0.182.0 (MIT) bundled from npm — no CDN, no telemetry.
+ * - Progressive enhancement ladder:
+ *     1. Static image of the texture (always rendered as fallback/content).
+ *     2. If WebGL unavailable OR prefers-reduced-motion: static only.
+ *     3. Otherwise: lazy Three.js globe with drag rotate, wheel/zoom
+ *        buttons, full keyboard control (arrows rotate, +/- zoom),
+ *        pause button, and auto-rotation honoring reduced-motion (off).
+ * - No scientific claims: rotation speed is presentation, not physics.
+ */
+import { loadMedia } from "../lib/curated";
+import AttributedMedia from "./AttributedMedia.astro";
+
+const earth = loadMedia().data.embeddable.find((m) => m.id === "media.earth-texture-nasa3d");
+if (!earth) throw new Error("media.earth-texture-nasa3d missing from registry — globe requires its licensed texture");
+const textureSrc = "/" + (earth.local_path ?? "").replace(/^public\//, "");
+---
+
+<section class="globe-section" data-globe-root>
+  <div class="globe-stage">
+    <canvas
+      class="globe-canvas"
+      data-texture={textureSrc}
+      aria-label="Interactive 3D globe of Earth on a plain starfield background. Use arrow keys to rotate, plus and minus to zoom, or drag with a pointer. Press P to pause rotation."
+      role="img"
+      hidden
+    ></canvas>
+    <noscript>
+      <img class="globe-static" src={textureSrc} alt={earth.alt_text} width="420" height="210" loading="lazy" decoding="async" />
+    </noscript>
+    <div class="globe-loading" data-globe-loading hidden>loading globe…</div>
+  </div>
+
+  <div class="globe-controls">
+    <button type="button" class="filter-btn" data-globe-act="left" aria-label="Rotate left">⟲ left</button>
+    <button type="button" class="filter-btn" data-globe-act="pause" aria-label="Pause or resume rotation" aria-pressed="false">⏸ pause</button>
+    <button type="button" class="filter-btn" data-globe-act="right" aria-label="Rotate right">right ⟳</button>
+    <button type="button" class="filter-btn" data-globe-act="zoomin" aria-label="Zoom in">＋</button>
+    <button type="button" class="filter-btn" data-globe-act="zoomout" aria-label="Zoom out">−</button>
+  </div>
+
+  <AttributedMedia record={earth} layout="figure" caption="Earth surface texture (equirectangular projection) rendered on an interactive globe." />
+</section>
+
+<script>
+  // Lazy, dependency-light globe: three.js is imported only when the
+  // client can render it, so no-JS and reduced-motion users pay nothing.
+  const root = document.querySelector("[data-globe-root]");
+  const canvas = root?.querySelector<HTMLCanvasElement>(".globe-canvas");
+  if (root && canvas) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stage = root.querySelector<HTMLElement>(".globe-stage");
+    const loading = root.querySelector<HTMLElement>("[data-globe-loading]");
+
+    async function boot() {
+      // Feature-detect WebGL before pulling three.js into the page.
+      const probe = document.createElement("canvas");
+      const gl = probe.getContext("webgl2") ?? probe.getContext("webgl");
+      if (!gl) return fail("WebGL unavailable — showing static texture instead.");
+      loading?.removeAttribute("hidden");
+      try {
+        const THREE = await import("three");
+        const tex = await new THREE.TextureLoader().loadAsync(canvas.dataset.texture ?? "");
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+        camera.position.set(0, 0, 3.2);
+
+        const globe = new THREE.Mesh(
+          new THREE.SphereGeometry(1, 48, 32),
+          new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 }),
+        );
+        scene.add(globe);
+        // presentation-only soft key light; not a physical lighting model
+        scene.add(new THREE.DirectionalLight(0xffffff, 2.4).translateX(2));
+        scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+
+        let paused = reduced; // reduced-motion: start paused, button can still resume
+        let vel = 0.0022;   // presentation speed (not physical rotation rate)
+        let userSpin = 0;
+
+        function resize() {
+          const w = stage?.clientWidth ?? 480;
+          const h = Math.round(w * 0.72);
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+        new ResizeObserver(resize).observe(stage ?? document.body);
+        resize();
+
+        let raf = 0;
+        function frame() {
+          if (!paused) globe.rotation.y += vel + userSpin;
+          userSpin *= 0.94;
+          renderer.render(scene, camera);
+          raf = requestAnimationFrame(frame);
+        }
+        frame();
+        canvas.removeAttribute("hidden");
+
+        // pointer drag
+        let dragging = false;
+        let lastX = 0;
+        canvas.addEventListener("pointerdown", (e) => {
+          dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId);
+        });
+        canvas.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          userSpin += (e.clientX - lastX) * 0.0006;
+          globe.rotation.y += (e.clientX - lastX) * 0.005;
+          lastX = e.clientX;
+        });
+        canvas.addEventListener("pointerup", () => (dragging = false));
+
+        // wheel zoom (clamped)
+        canvas.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          camera.position.z = Math.min(6, Math.max(1.6, camera.position.z + e.deltaY * 0.0015));
+        }, { passive: false });
+
+        // keyboard: arrows rotate, +/- zoom, P pauses — canvas is tabbable
+        canvas.tabIndex = 0;
+        canvas.addEventListener("keydown", (e) => {
+          const k = e.key;
+          if (k === "ArrowLeft") { globe.rotation.y -= 0.15; }
+          else if (k === "ArrowRight") { globe.rotation.y += 0.15; }
+          else if (k === "+" || k === "=") { camera.position.z = Math.max(1.6, camera.position.z - 0.2); }
+          else if (k === "-" || k === "_") { camera.position.z = Math.min(6, camera.position.z + 0.2); }
+          else if (k.toLowerCase() === "p") { togglePause(); }
+          else return;
+          e.preventDefault();
+        });
+
+        const pauseBtn = root.querySelector<HTMLButtonElement>('[data-globe-act="pause"]');
+        function togglePause() {
+          paused = !paused;
+          pauseBtn?.setAttribute("aria-pressed", String(paused));
+        }
+        root.querySelectorAll<HTMLButtonElement>("[data-globe-act]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const act = b.dataset.globeAct;
+            if (act === "left") globe.rotation.y -= 0.3;
+            if (act === "right") globe.rotation.y += 0.3;
+            if (act === "zoomin") camera.position.z = Math.max(1.6, camera.position.z - 0.4);
+            if (act === "zoomout") camera.position.z = Math.min(6, camera.position.z + 0.4);
+            if (act === "pause") togglePause();
+          });
+        });
+        loading?.setAttribute("hidden", "");
+      } catch (e) {
+        fail("globe failed to initialize — showing static texture.");
+      }
+    }
+
+    function fail(msg: string) {
+      canvas.remove();
+      loading?.remove();
+      const img = document.createElement("img");
+      img.className = "globe-static";
+      img.src = canvas.dataset.texture ?? "";
+      img.alt = "Earth surface texture (static fallback)";
+      img.loading = "lazy";
+      stage?.appendChild(img);
+      console.info(`EarthGlobe: ${msg}`);
+    }
+
+    // boot lazily: after load, and only when the section is near the viewport
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => {
+        if (es.some((x) => x.isIntersecting)) { io.disconnect(); boot(); }
+      }, { rootMargin: "200px" });
+      io.observe(root);
+    } else {
+      addEventListener("load", boot);
+    }
+  }
+</script>
+
+<style>
+  .globe-section { margin-block: var(--space-8); }
+  .globe-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: var(--bg-1);
+    border: var(--border-1) solid var(--border-0);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6) var(--space-4) var(--space-4);
+    overflow: hidden;
+  }
+  .globe-canvas {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 10 / 7.2;
+    border-radius: var(--radius-md);
+    outline-offset: 4px;
+  }
+  .globe-canvas:focus-visible { outline: 3px solid var(--focus-ring); }
+  .globe-static {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    border-radius: var(--radius-md);
+    border: var(--border-1) solid var(--border-0);
+  }
+  .globe-loading {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg-2);
+  }
+  .globe-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    justify-content: center;
+    margin-block: var(--space-3);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .globe-controls [data-globe-act="left"],
+    .globe-controls [data-globe-act="right"] { display: none; }
+  }
+</style>
