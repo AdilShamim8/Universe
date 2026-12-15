@@ -21,8 +21,9 @@ const ESC: Record<string, string> = {
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ESC[c]);
 
 function safeHref(href: string): string | null {
-  if (/^https:\/\//.test(href)) return href;
-  if (/^\/(?!\/)/.test(href)) return href;
+  if (href.startsWith("https://")) return href;
+  // same-origin relative: starts with a single "/" (not "//" protocol-relative)
+  if (href.startsWith("/") && !href.startsWith("//")) return href;
   return null;
 }
 
