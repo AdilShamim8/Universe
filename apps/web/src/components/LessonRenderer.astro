@@ -1,0 +1,232 @@
+---
+/**
+ * LessonRenderer — renders a lesson record (packages/contracts/schema/
+ * lesson.schema.json shape) into the site's learning interface.
+ *
+ * Content boundary (AGENTS.md): every word of lesson prose, every
+ * exercise, every objective comes from the RECORD, which is authored by
+ * humans and carries its review state. This component only lays out
+ * structure. It renders nothing scientific on its own; an empty record
+ * renders an honest empty state instead.
+ *
+ * Sanitization boundary: lesson body is sanitized Markdown → the
+ * renderer emits only the constrained element set produced by
+ * sanitizeLessonMarkdown(); raw HTML never reaches the page.
+ */
+export interface LessonExercise {
+  id: string;
+  prompt: string;
+  hint?: string;
+  solution?: string;
+}
+
+export interface LessonRecordLike {
+  id: string;
+  title: string;
+  module: string;
+  level: string;
+  objectives?: string[];
+  prerequisites?: string[];
+  body?: string;
+  exercises?: LessonExercise[];
+  reading_time_min?: number;
+  status: string;
+  concept_refs?: string[];
+  media_refs?: string[];
+  evidence_refs?: string[];
+  uncertainty?: string;
+  limitations?: string;
+  next_lessons?: string[];
+  references?: { label: string; url?: string; doi?: string }[];
+}
+
+interface Props {
+  lesson: LessonRecordLike;
+  /** Rendered HTML for the body (pre-sanitized). */
+  bodyHtml?: string;
+  /** Resolver: prerequisite/next lesson ids -> {title, route}. */
+  linkFor?: (id: string) => { title: string; route: string } | null;
+  /** Media records (registry) keyed by id, for media_refs. */
+  media?: Map<string, { alt_text: string; local_path?: string; source_url: string; creator_credits: string[]; asset_type: string }>;
+}
+
+const { lesson, bodyHtml, linkFor, media } = Astro.props;
+const hasBody = typeof lesson.body === "string" && lesson.body.trim().length > 0;
+const link = linkFor ?? ((id: string) => ({ title: id, route: `#${id}` }));
+---
+
+<article class="lesson" data-lesson-id={lesson.id}>
+  <header class="lesson-head">
+    <p class="lesson-meta mono">
+      {lesson.level} · {lesson.module}{lesson.reading_time_min ? ` · ${lesson.reading_time_min} min read` : ""}
+    </p>
+    <h2 class="lesson-title">{lesson.title}</h2>
+    {lesson.status && <span class="chip chip-intermediate">{lesson.status}</span>}
+  </header>
+
+  {lesson.objectives && lesson.objectives.length > 0 && (
+    <section class="lesson-block" aria-labelledby="lo-h">
+      <h3 id="lo-h">Learning objectives</h3>
+      <ol class="lesson-objectives">
+        {lesson.objectives.map((o) => <li>{o}</li>)}
+      </ol>
+    </section>
+  )}
+
+  {lesson.prerequisites && lesson.prerequisites.length > 0 && (
+    <section class="lesson-block" aria-labelledby="prereq-h">
+      <h3 id="prereq-h">Prerequisites</h3>
+      <ul class="lesson-prereqs">
+        {lesson.prerequisites.map((p) => {
+          const t = link(p);
+          return <li>{t ? <a href={t.route}>{t.title}</a> : p}</li>;
+        })}
+      </ul>
+    </section>
+  )}
+
+  {lesson.media_refs && media && lesson.media_refs.length > 0 && (
+    <section class="lesson-block" aria-labelledby="media-h">
+      <h3 id="media-h">Visual material</h3>
+      <ul class="lesson-media">
+        {lesson.media_refs.map((mid) => {
+          const m = media.get(mid);
+          if (!m) return <li key={mid}>{mid}</li>;
+          const src = m.local_path?.replace(/^public\//, "");
+          return (
+            <li class="lesson-media-item">
+              {src ? (
+                <img src={`/${src}`} alt={m.alt_text} loading="lazy" decoding="async" />
+              ) : (
+                <a href={m.source_url} rel="noopener">{m.source_url}</a>
+              )}
+              <span class="lesson-media-credit mono">{m.creator_credits.join("; ")} · {m.asset_type}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  <section class="lesson-block lesson-body" aria-labelledby="body-h">
+    <h3 id="body-h">Lesson</h3>
+    {hasBody && bodyHtml ? (
+      <div class="lesson-prose" set:html={bodyHtml} />
+    ) : (
+      <div class="lesson-empty">
+        <p>This lesson's reviewed content has not been published yet.</p>
+        <p class="muted">
+          Lesson prose is human-authored and subject to qualified review before it appears
+          here (see docs/editorial/review-process.md). This placeholder is structural, not
+          scientific.
+        </p>
+      </div>
+    )}
+  </section>
+
+  {lesson.exercises && lesson.exercises.length > 0 && (
+    <section class="lesson-block" aria-labelledby="ex-h">
+      <h3 id="ex-h">Exercises</h3>
+      <ol class="lesson-exercises">
+        {lesson.exercises.map((ex) => (
+          <li class="lesson-exercise" id={ex.id}>
+            <p class="lesson-ex-prompt">{ex.prompt}</p>
+            {ex.hint && (
+              <details class="lesson-disclosure">
+                <summary>Hint</summary>
+                <p>{ex.hint}</p>
+              </details>
+            )}
+            {ex.solution && (
+              <details class="lesson-disclosure">
+                <summary>Show solution</summary>
+                <p>{ex.solution}</p>
+              </details>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  {lesson.references && lesson.references.length > 0 && (
+    <section class="lesson-block" aria-labelledby="refs-h">
+      <h3 id="refs-h">References</h3>
+      <ol class="lesson-refs">
+        {lesson.references.map((r) => (
+          <li>
+            {r.url ? (
+              <a href={r.url} rel="noopener">{r.label}</a>
+            ) : r.doi ? (
+              <a href={`https://doi.org/${r.doi}`} rel="noopener">{r.label}</a>
+            ) : (
+              r.label
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  {(lesson.uncertainty || lesson.limitations) && (
+    <section class="lesson-block lesson-uncertainty" aria-labelledby="unc-h">
+      <h3 id="unc-h">Uncertainty and limitations</h3>
+      {lesson.uncertainty && <p>{lesson.uncertainty}</p>}
+      {lesson.limitations && <p>{lesson.limitations}</p>}
+    </section>
+  )}
+
+  {lesson.next_lessons && lesson.next_lessons.length > 0 && (
+    <nav class="lesson-next" aria-label="Next lessons">
+      <h3>Next</h3>
+      <ul>
+        {lesson.next_lessons.map((n) => {
+          const t = link(n);
+          return <li>{t ? <a class="btn btn-secondary" href={t.route}>{t.title}</a> : n}</li>;
+        })}
+      </ul>
+    </nav>
+  )}
+</article>
+
+<style>
+  .lesson { display: grid; gap: var(--space-8); }
+  .lesson-meta { color: var(--fg-2); font-size: var(--text-xs); letter-spacing: 0.04em; }
+  .lesson-title { font-family: var(--font-display); font-size: var(--text-2xl); }
+  .lesson-block { border-block-start: var(--border-1) solid var(--border-0); padding-block-start: var(--space-6); }
+  .lesson-block h3 {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    color: var(--fg-0);
+    margin-block-end: var(--space-3);
+  }
+  .lesson-objectives li::marker { color: var(--accent-0); font-weight: 700; }
+  .lesson-prereqs { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0; }
+  .lesson-prereqs li {
+    background: var(--bg-2);
+    border: var(--border-1) solid var(--border-0);
+    border-radius: var(--radius-full, 999px);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .lesson-media { list-style: none; padding: 0; display: grid; gap: var(--space-4); }
+  .lesson-media-item { display: grid; gap: var(--space-1); }
+  .lesson-media-item img { max-width: 420px; height: auto; border-radius: var(--radius-md); border: var(--border-1) solid var(--border-0); }
+  .lesson-media-credit { font-size: 10px; color: var(--fg-2); }
+  .lesson-prose :global(p) { margin-block-end: var(--space-3); line-height: 1.7; }
+  .lesson-prose :global(h4) { font-family: var(--font-display); margin-block: var(--space-4) var(--space-2); }
+  .lesson-prose :global(.math) {
+    font-family: var(--font-mono);
+    background: var(--bg-inset);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    display: inline-block;
+  }
+  .lesson-empty { border: var(--border-1) dashed var(--border-0); border-radius: var(--radius-md); padding: var(--space-6); text-align: center; }
+  .lesson-exercises { display: grid; gap: var(--space-4); }
+  .lesson-exercise { border: var(--border-1) solid var(--border-0); border-radius: var(--radius-md); padding: var(--space-4) var(--space-5); }
+  .lesson-disclosure summary { cursor: pointer; color: var(--accent-0); font-size: var(--text-sm); margin-block: var(--space-2); }
+  .lesson-refs { font-size: var(--text-sm); display: grid; gap: var(--space-1); }
+  .lesson-uncertainty { background: color-mix(in oklab, var(--accent-1) 8%, transparent); border-radius: var(--radius-md); padding: var(--space-4) var(--space-5); border: var(--border-1) solid color-mix(in oklab, var(--accent-1) 30%, transparent); }
+  .lesson-next ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-3); padding: 0; }
+</style>
