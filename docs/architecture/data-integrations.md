@@ -52,11 +52,16 @@ were unreachable (rate-limited during research). Standard practice cites the Hor
 system (JPL/Caltech) with the body-model designator; the exact required wording
 must be confirmed before any ephemeris data ships publicly.
 
-**Integration shape (proposed):** `tools/ingestion/src/horizons.ts` adapter
-(vector ephemerides, ICRF, sun-centered, sparse daily steps for 10 bodies ≈ 10
-queries/month) → pinned JSON artifacts with the full provenance block above →
-a schematic solar-system display (positions for display, honest "as computed by
-JPL Horizons, mar099, 2026-12-15" caption). No interpolation of our own beyond
+**Integration status:** the adapter exists — `tools/ingestion/src/horizons.ts`
+(dry-run fixtures in `fixtures.ts`, 6 tests, wired into `npm run ingest:dry-run`).
+It enforces the provenance contract above (COMMAND/CENTER/frame/units/timescale/
+step/body-model source/query URL/retrieval date parsed and preserved verbatim)
+and quarantines malformed responses fail-closed. Live mode requires an
+`horizons.ephemeris` entry in `registries/sources/allowlist.yaml` with
+`refresh.enabled` — deliberately not configured until the owner confirms the
+JPL citation wording. Remaining after that: pinned JSON artifacts + the
+schematic display (positions for display, honest "as computed by JPL Horizons,
+mar099, <retrieval date>" caption). No interpolation of our own beyond
 Horizons' own step output.
 
 ### NASA Exoplanet Archive — verified (in production use)
