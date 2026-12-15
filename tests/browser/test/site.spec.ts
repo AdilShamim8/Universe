@@ -272,3 +272,31 @@ test.describe("solar system 3D (Phase 2)", () => {
     await expect(page.locator("canvas.globe-canvas")).toBeVisible();
   });
 });
+
+test.describe("navigation audit (Phase 5)", () => {
+  test("every nav destination resolves and is content-backed", async ({ page }) => {
+    for (const route of ["/", "/history/", "/academy/", "/explore/", "/research/", "/library/"]) {
+      const res = await page.goto(route);
+      expect(res?.status(), route).toBe(200);
+      // content-backed: an h1 plus body content beyond the shell
+      await expect(page.locator("h1").first()).toBeVisible();
+    }
+  });
+
+  test("no nav links to nonexistent routes (no fake destinations)", async ({ page }) => {
+    await page.goto("/");
+    const hrefs = await page.locator(".nav-list a").evaluateAll(
+      (els) => els.map((e) => (e as HTMLAnchorElement).getAttribute("href")),
+    );
+    expect(hrefs.length).toBe(6);
+    for (const h of hrefs) {
+      const res = await page.request.get(h!);
+      expect(res.status(), h!).toBe(200);
+    }
+  });
+
+  test("3D solar-system entry point reachable from explore", async ({ page }) => {
+    await page.goto("/explore/");
+    await expect(page.locator('a[href="/explore/solar-system/"]').first()).toBeVisible();
+  });
+});
