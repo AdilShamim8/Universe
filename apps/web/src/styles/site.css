@@ -513,3 +513,15 @@ table.data-table {
   text-decoration: none;
 }
 .hero-credit:hover { color: var(--fg-1); }
+
+/* Hero media rights note (registry-driven) */
+.hero-media-note {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline-start: var(--space-4);
+  font-size: 9px;
+  color: color-mix(in oklab, var(--fg-2) 75%, transparent);
+  font-family: var(--font-mono);
+  letter-spacing: 0.03em;
+}
+.hero-media-note a { color: inherit; }

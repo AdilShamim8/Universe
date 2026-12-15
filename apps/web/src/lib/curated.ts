@@ -214,3 +214,73 @@ export interface ExploreModel {
 export function loadExplore(): CuratedEnvelope<ExploreModel> {
   return loadCurated<ExploreModel>("explore.json");
 }
+
+export interface MediaRights {
+  mode: "link-only" | "metadata-only" | "permitted-redistribution" | "restricted" | "prohibited";
+  basis: string;
+  license?: string;
+  note?: string;
+}
+
+export interface MediaRecord {
+  schema_version: number;
+  id: string;
+  title: string;
+  description?: string;
+  provider: string;
+  creator_credits: string[];
+  source_url: string;
+  source_version?: string;
+  retrieved_at: string;
+  rights: MediaRights;
+  asset_type:
+    | "observational-image"
+    | "processed-observation"
+    | "simulation"
+    | "schematic"
+    | "artist-impression"
+    | "educational-video"
+    | "3d-model"
+    | "texture";
+  scientific_classification: {
+    category: string;
+    concept_ids?: string[];
+  };
+  local_path?: string;
+  renditions?: { path: string; width: number; label?: string }[];
+  alt_text: string;
+  associated_concept?: string;
+  publication_eligibility: {
+    eligible: boolean;
+    review_status?: "not-required" | "pending" | "approved" | "blocked";
+    reviewer_note?: string;
+  };
+}
+
+export interface MediaRegistryModel {
+  embeddable: MediaRecord[];
+  linkOnly: MediaRecord[];
+}
+
+/**
+ * Fail-closed media loader: a record may be embedded only when BOTH the
+ * rights mode is permitted-redistribution AND publication_eligibility
+ * says eligible. Everything else is returned link-only (never embedded,
+ * never silently dropped). Mirrors the contract in
+ * packages/contracts/schema/media.schema.json.
+ */
+export function loadMedia(): CuratedEnvelope<MediaRegistryModel> {
+  const env = loadCurated<MediaRecord[]>("media.json");
+  const data = env.data;
+  const embeddable: MediaRecord[] = [];
+  const linkOnly: MediaRecord[] = [];
+  for (const m of data) {
+    const embed =
+      m.rights?.mode === "permitted-redistribution" &&
+      m.publication_eligibility?.eligible === true &&
+      typeof m.local_path === "string" &&
+      m.local_path.length > 0;
+    (embed ? embeddable : linkOnly).push(m);
+  }
+  return { provenance: env.provenance, data: { embeddable, linkOnly } };
+}
